@@ -1,0 +1,11 @@
+# 运行时产物，不进仓库
+node_modules/
+dist/
+docs/*.log
+
+# 抓取缓存与生成内容：GitHub Actions 用 cache 持久化，不提交
+data/cache/
+data/mine/
+data/logs/
+data/public-url.txt
+data/tunnel.pid
