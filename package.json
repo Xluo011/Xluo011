@@ -1,0 +1,16 @@
+{
+  "name": "bili-up-monitor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "B站股票UP主监控站（本地只读镜像版）",
+  "scripts": {
+    "start": "node server.mjs",
+    "sync": "node sync.mjs",
+    "build:static": "node build-static.mjs",
+    "tunnel": "node tunnel.mjs",
+    "tunnel:stop": "node tunnel.mjs --stop",
+    "test": "node test/smoke.mjs",
+    "test:unit": "node --test test/"
+  }
+}
