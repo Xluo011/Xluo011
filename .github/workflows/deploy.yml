@@ -1,0 +1,71 @@
+name: build-and-deploy
+
+# 每天北京时间 08:30 / 15:30 构建并发布（UTC 00:30 / 07:30）
+on:
+  schedule:
+    - cron: '30 0 * * *'
+    - cron: '30 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # 缓存 data/：跨轮复用已抓的视频/动态/精读/总结，避免每次从零抓
+      - name: Restore data cache
+        uses: actions/cache@v4
+        with:
+          path: data
+          key: data-${{ github.run_id }}
+          restore-keys: |
+            data-
+
+      - name: Sync upstream (mirror)
+        continue-on-error: true
+        run: node sync.mjs --videos 24 --readings 8 --dynamics 60
+
+      - name: Fill my summaries
+        continue-on-error: true
+        env:
+          BANDAO_API_KEY: ${{ secrets.BANDAO_API_KEY }}
+          MINE_BATCH: '6'
+        run: node tools/fill.mjs --limit 6
+
+      - name: Fill my daily report
+        continue-on-error: true
+        env:
+          BANDAO_API_KEY: ${{ secrets.BANDAO_API_KEY }}
+        run: node tools/fill-report.mjs
+
+      - name: Build static site
+        run: node build-static.mjs
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
